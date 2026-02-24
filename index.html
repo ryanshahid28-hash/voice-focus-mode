@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description"
+        content="Voice-Controlled Focus Mode — A distraction-free Pomodoro productivity app with keyboard, mouse, touch, and voice interaction." />
+    <title>Voice-Controlled Focus Mode</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+
+    <style>
+        /* ===== CSS CUSTOM PROPERTIES (Design Tokens) ===== */
+        :root {
+            /* Shared */
+            --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            --radius-sm: 10px;
+            --radius-md: 16px;
+            --radius-lg: 24px;
+            --radius-xl: 32px;
+            --radius-full: 9999px;
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, .06);
+            --shadow-md: 0 4px 16px rgba(0, 0, 0, .08);
+            --shadow-lg: 0 8px 32px rgba(0, 0, 0, .12);
+            --shadow-xl: 0 16px 48px rgba(0, 0, 0, .16);
+            --transition-fast: 180ms cubic-bezier(.4, 0, .2, 1);
+            --transition-base: 300ms cubic-bezier(.4, 0, .2, 1);
+            --transition-slow: 500ms cubic-bezier(.4, 0, .2, 1);
+        }
+
+        /* ---------- LIGHT THEME ---------- */
+        [data-theme="light"] {
+            --bg-primary: #f4f1ee;
+            --bg-card: #ffffff;
+            --bg-input: #f7f5f3;
+            --bg-hover: #edeae6;
+            --text-primary: #1a1a1a;
+            --text-secondary: #6b6560;
+            --text-muted: #a39e99;
+            --accent: #e8643a;
+            --accent-hover: #d4522a;
+            --accent-light: rgba(232, 100, 58, .12);
+            --accent-glow: rgba(232, 100, 58, .25);
+            --success: #2d9d6a;
+            --success-light: rgba(45, 157, 106, .12);
+            --danger: #d94452;
+            --border: #e8e4e0;
+            --ring-focus: rgba(232, 100, 58, .45);
+            --progress-track: #ede9e5;
+            --toast-bg: #1a1a1a;
+            --toast-text: #ffffff;
+            --mic-pulse: rgba(232, 100, 58, .35);
+        }
+
+        /* ---------- DARK THEME ---------- */
+        [data-theme="dark"] {
+            --bg-primary: #121212;
+            --bg-card: #1e1e1e;
+            --bg-input: #2a2a2a;
+            --bg-hover: #333333;
+            --text-primary: #ececec;
+            --text-secondary: #a0a0a0;
+            --text-muted: #666666;
+            --accent: #ff7b54;
+            --accent-hover: #ff9470;
+            --accent-light: rgba(255, 123, 84, .14);
+            --accent-glow: rgba(255, 123, 84, .3);
+            --success: #3dd68c;
+            --success-light: rgba(61, 214, 140, .14);
+            --danger: #ff6b6b;
+            --border: #2e2e2e;
+            --ring-focus: rgba(255, 123, 84, .5);
+            --progress-track: #2a2a2a;
+            --toast-bg: #ececec;
+            --toast-text: #1a1a1a;
+            --mic-pulse: rgba(255, 123, 84, .4);
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, .3);
+            --shadow-md: 0 4px 16px rgba(0, 0, 0, .35);
+            --shadow-lg: 0 8px 32px rgba(0, 0, 0, .45);
+            --shadow-xl: 0 16px 48px rgba(0, 0, 0, .55);
+        }
+
+        /* ===== RESETS & BASE ===== */
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            font-size: 16px;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 16px;
+            transition: background var(--transition-base), color var(--transition-base);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* ===== SKIP NAV ===== */
+        .skip-link {
+            position: absolute;
+            top: -100%;
+            left: 16px;
+            background: var(--accent);
+            color: #fff;
+            padding: 8px 16px;
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            z-index: 1000;
+            text-decoration: none;
+            transition: top var(--transition-fast);
+        }
+
+        .skip-link:focus {
+            top: 16px;
+        }
+
+        /* ===== MAIN CARD ===== */
+        .focus-card {
+            width: 100%;
+            max-width: 480px;
+            background: var(--bg-card);
+            border-radius: var(--radius-xl);
+            box-shadow: var(--shadow-lg);
+            padding: 40px 32px 36px;
+            position: relative;
+            overflow: hidden;
+            transition: background var(--transition-base), box-shadow var(--transition-base);
+        }
+
+        .focus-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent), #f7a072, var(--accent));
+            background-size: 200% 100%;
+            animation: shimmer 3s ease infinite;
+        }
+
+        @keyframes shimmer {
+            0% {
+                background-position: 200% 0;
+            }
+
+            100% {
+                background-position: -200% 0;
+            }
+        }
+
+        /* ===== HEADER ===== */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 36px;
+        }
+
+        .header__title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            letter-spacing: -.02em;
+            color: var(--text-primary);
+        }
+
+        .header__actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        /* Icon Buttons */
+        .icon-btn {
+            width: 40px;
+            height: 40px;
+            border: none;
+            border-radius: var(--radius-sm);
+            background: var(--bg-input);
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background var(--transition-fast), color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
+            position: relative;
+        }
+
+        .icon-btn svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .icon-btn:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+            transform: translateY(-1px);
+        }
+
+        .icon-btn:active {
+            transform: scale(.94);
+        }
+
+        .icon-btn:focus-visible {
+            outline: none;
+            box-shadow: 0 0 0 3px var(--ring-focus);
+        }
+
+        .icon-btn.active {
+            background: var(--accent-light);
+            color: var(--accent);
+        }
+
+        /* Mic pulsing */
+        .icon-btn.mic-listening {
+            background: var(--accent-light);
+            color: var(--accent);
+            animation: micPulse 1.2s ease-in-out infinite;
+        }
+
+        @keyframes micPulse {
+
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 var(--mic-pulse);
+            }
+
+            50% {
+                box-shadow: 0 0 0 10px transparent;
+            }
+        }
+
+        /* ===== TIMER SECTION ===== */
+        .timer-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 32px;
+        }
+
+        /* Circular Progress */
+        .timer-ring-wrap {
+            position: relative;
+            width: 220px;
+            height: 220px;
+            margin-bottom: 24px;
+        }
+
+        .timer-ring {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        .timer-ring__track {
+            fill: none;
+            stroke: var(--progress-track);
+            stroke-width: 7;
+        }
+
+        .timer-ring__progress {
+            fill: none;
+            stroke: var(--accent);
+            stroke-width: 7;
+            stroke-linecap: round;
+            transition: stroke-dashoffset .4s ease;
+            filter: drop-shadow(0 0 6px var(--accent-glow));
+        }
+
+        .timer-display {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .timer-time {
+            font-size: 3.2rem;
+            font-weight: 800;
+            letter-spacing: -.04em;
+            line-height: 1;
+            color: var(--text-primary);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .timer-label {
+            font-size: .82rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            margin-top: 4px;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+        }
+
+        /* Timer Controls */
+        .timer-controls {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            border: none;
+            cursor: pointer;
+            font-family: var(--font-family);
+            font-weight: 600;
+            border-radius: var(--radius-full);
+            transition: background var(--transition-fast), color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .btn:focus-visible {
+            outline: none;
+            box-shadow: 0 0 0 3px var(--ring-focus);
+        }
+
+        .btn:active {
+            transform: scale(.96);
+        }
+
+        .btn--primary {
+            background: var(--accent);
+            color: #fff;
+            padding: 14px 36px;
+            font-size: 1rem;
+            box-shadow: 0 4px 14px var(--accent-glow);
+        }
+
+        .btn--primary:hover {
+            background: var(--accent-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px var(--accent-glow);
+        }
+
+        .btn--secondary {
+            background: var(--bg-input);
+            color: var(--text-secondary);
+            padding: 14px 28px;
+            font-size: 1rem;
+        }
+
+        .btn--secondary:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+            transform: translateY(-1px);
+        }
+
+        .btn svg {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+        }
+
+        /* ===== TASK SECTION ===== */
+        .task-section {
+            margin-bottom: 16px;
+        }
+
+        .task-section__label {
+            font-size: .78rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            margin-bottom: 10px;
+        }
+
+        .task-input-wrap {
+            display: flex;
+            gap: 8px;
+        }
+
+        .task-input {
+            flex: 1;
+            padding: 13px 18px;
+            border: 2px solid var(--border);
+            border-radius: var(--radius-md);
+            background: var(--bg-input);
+            color: var(--text-primary);
+            font-family: var(--font-family);
+            font-size: .95rem;
+            font-weight: 500;
+            transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast);
+        }
+
+        .task-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .task-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--ring-focus);
+            background: var(--bg-card);
+        }
+
+        .btn--add {
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            border-radius: var(--radius-md);
+            padding: 0 18px;
+            font-size: 1.3rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background var(--transition-fast), transform var(--transition-fast);
+        }
+
+        .btn--add:hover {
+            background: var(--accent-hover);
+            transform: translateY(-1px);
+        }
+
+        .btn--add:active {
+            transform: scale(.94);
+        }
+
+        .btn--add:focus-visible {
+            outline: none;
+            box-shadow: 0 0 0 3px var(--ring-focus);
+        }
+
+        /* Active Task Bubble */
+        .task-bubble {
+            display: none;
+            align-items: center;
+            gap: 12px;
+            margin-top: 12px;
+            padding: 14px 18px;
+            background: var(--accent-light);
+            border-radius: var(--radius-md);
+            animation: bubbleIn .35s ease;
+        }
+
+        .task-bubble.visible {
+            display: flex;
+        }
+
+        @keyframes bubbleIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px) scale(.96);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .task-bubble__text {
+            flex: 1;
+            font-size: .95rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            word-break: break-word;
+        }
+
+        .task-bubble__text.completed {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        .task-bubble__btn {
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
+            flex-shrink: 0;
+        }
+
+        .task-bubble__btn:focus-visible {
+            outline: none;
+            box-shadow: 0 0 0 3px var(--ring-focus);
+        }
+
+        .task-bubble__btn:active {
+            transform: scale(.9);
+        }
+
+        .task-bubble__btn svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .task-bubble__check {
+            background: var(--success-light);
+            color: var(--success);
+        }
+
+        .task-bubble__check:hover {
+            background: var(--success);
+            color: #fff;
+        }
+
+        .task-bubble__remove {
+            background: transparent;
+            color: var(--text-muted);
+        }
+
+        .task-bubble__remove:hover {
+            background: var(--bg-hover);
+            color: var(--danger);
+        }
+
+        /* ===== KEYBOARD HINTS ===== */
+        .kbd-hints {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .kbd-hint {
+            font-size: .72rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .kbd {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 24px;
+            padding: 2px 7px;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: .68rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-family: var(--font-family);
+        }
+
+        /* ===== TOAST / FEEDBACK ===== */
+        .toast-container {
+            position: fixed;
+            bottom: 28px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            pointer-events: none;
+        }
+
+        .toast {
+            background: var(--toast-bg);
+            color: var(--toast-text);
+            padding: 12px 24px;
+            border-radius: var(--radius-full);
+            font-size: .88rem;
+            font-weight: 600;
+            box-shadow: var(--shadow-lg);
+            animation: toastIn .35s ease, toastOut .35s ease 2.2s forwards;
+            pointer-events: auto;
+            white-space: nowrap;
+        }
+
+        @keyframes toastIn {
+            from {
+                opacity: 0;
+                transform: translateY(12px) scale(.92);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        @keyframes toastOut {
+            from {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+
+            to {
+                opacity: 0;
+                transform: translateY(-8px) scale(.92);
+            }
+        }
+
+        /* ===== VOICE TRANSCRIPT ===== */
+        .voice-transcript {
+            position: fixed;
+            top: 28px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--toast-bg);
+            color: var(--toast-text);
+            padding: 10px 22px;
+            border-radius: var(--radius-full);
+            font-size: .82rem;
+            font-weight: 500;
+            box-shadow: var(--shadow-md);
+            z-index: 9998;
+            display: none;
+            align-items: center;
+            gap: 8px;
+            max-width: 90vw;
+            text-align: center;
+        }
+
+        .voice-transcript.visible {
+            display: inline-flex;
+        }
+
+        .voice-transcript__dot {
+            width: 8px;
+            height: 8px;
+            background: var(--accent);
+            border-radius: 50%;
+            animation: dotBlink 1s ease infinite;
+        }
+
+        @keyframes dotBlink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: .3;
+            }
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 520px) {
+            .focus-card {
+                padding: 28px 20px 28px;
+                border-radius: var(--radius-lg);
+            }
+
+            .timer-ring-wrap {
+                width: 190px;
+                height: 190px;
+            }
+
+            .timer-time {
+                font-size: 2.6rem;
+            }
+
+            .btn--primary {
+                padding: 13px 28px;
+                font-size: .92rem;
+            }
+
+            .btn--secondary {
+                padding: 13px 22px;
+                font-size: .92rem;
+            }
+
+            .kbd-hints {
+                display: none;
+            }
+        }
+
+        @media (min-width: 521px) and (max-width: 768px) {
+            .timer-ring-wrap {
+                width: 200px;
+                height: 200px;
+            }
+        }
+
+        /* ===== UTILITIES ===== */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            border: 0;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Skip Navigation -->
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+
+    <!-- Live region for screen readers -->
+    <div id="sr-announcer" class="sr-only" aria-live="assertive" aria-atomic="true" role="status"></div>
+
+    <!-- Voice Transcript Banner -->
+    <div class="voice-transcript" id="voiceTranscript" aria-hidden="true">
+        <span class="voice-transcript__dot"></span>
+        <span id="voiceTranscriptText">Listening…</span>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+    <!-- ===== MAIN CARD ===== -->
+    <main id="main-content" class="focus-card" role="main">
+
+        <!-- Header -->
+        <header class="header">
+            <h1 class="header__title">Focus Mode</h1>
+            <div class="header__actions">
+                <!-- Mic Button -->
+                <button class="icon-btn" id="btnMic" type="button" aria-label="Toggle voice control"
+                    title="Voice Control">
+                    <!-- Mic Icon -->
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M12 1a4 4 0 0 0-4 4v7a4 4 0 0 0 8 0V5a4 4 0 0 0-4-4Z" />
+                        <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                        <line x1="12" y1="19" x2="12" y2="23" />
+                        <line x1="8" y1="23" x2="16" y2="23" />
+                    </svg>
+                </button>
+                <!-- Theme Toggle -->
+                <button class="icon-btn" id="btnTheme" type="button" aria-label="Switch to dark mode"
+                    title="Toggle Theme">
+                    <!-- Sun Icon (shown in light mode) -->
+                    <svg id="iconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="5" />
+                        <line x1="12" y1="1" x2="12" y2="3" />
+                        <line x1="12" y1="21" x2="12" y2="23" />
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+                        <line x1="1" y1="12" x2="3" y2="12" />
+                        <line x1="21" y1="12" x2="23" y2="12" />
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+                    </svg>
+                    <!-- Moon Icon (shown in dark mode) -->
+                    <svg id="iconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z" />
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Timer Section -->
+        <section class="timer-section" aria-label="Focus Timer">
+            <div class="timer-ring-wrap">
+                <svg class="timer-ring" viewBox="0 0 220 220" aria-hidden="true">
+                    <circle class="timer-ring__track" cx="110" cy="110" r="100" />
+                    <circle class="timer-ring__progress" id="timerProgress" cx="110" cy="110" r="100"
+                        stroke-dasharray="628.318" stroke-dashoffset="0" />
+                </svg>
+                <div class="timer-display">
+                    <span class="timer-time" id="timerTime" aria-live="off">25:00</span>
+                    <span class="timer-label" id="timerLabel">Ready</span>
+                </div>
+            </div>
+
+            <div class="timer-controls">
+                <button class="btn btn--primary" id="btnStartPause" type="button" aria-label="Start timer">
+                    <svg id="iconPlay" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                        <polygon points="6,4 20,12 6,20" />
+                    </svg>
+                    <svg id="iconPause" viewBox="0 0 24 24" fill="currentColor" stroke="none" style="display:none;">
+                        <rect x="5" y="4" width="4" height="16" rx="1" />
+                        <rect x="15" y="4" width="4" height="16" rx="1" />
+                    </svg>
+                    <span id="btnStartPauseText">Start</span>
+                </button>
+                <button class="btn btn--secondary" id="btnReset" type="button" aria-label="Reset timer">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <polyline points="1 4 1 10 7 10" />
+                        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+                    </svg>
+                    Reset
+                </button>
+            </div>
+        </section>
+
+        <!-- Task Section -->
+        <section class="task-section" aria-label="Active Task">
+            <p class="task-section__label">Active Task</p>
+            <div class="task-input-wrap">
+                <input class="task-input" id="taskInput" type="text" placeholder="What will you focus on?"
+                    aria-label="Enter your focus task" maxlength="120" />
+                <button class="btn--add" id="btnAddTask" type="button" aria-label="Add task">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                        stroke-linecap="round">
+                        <line x1="12" y1="5" x2="12" y2="19" />
+                        <line x1="5" y1="12" x2="19" y2="12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Task Bubble -->
+            <div class="task-bubble" id="taskBubble" role="status" aria-label="Current task">
+                <span class="task-bubble__text" id="taskBubbleText"></span>
+                <button class="task-bubble__btn task-bubble__check" id="btnCompleteTask" type="button"
+                    aria-label="Mark task complete">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                </button>
+                <button class="task-bubble__btn task-bubble__remove" id="btnRemoveTask" type="button"
+                    aria-label="Remove task">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                        stroke-linecap="round">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                </button>
+            </div>
+        </section>
+
+        <!-- Keyboard Hints -->
+        <div class="kbd-hints" aria-hidden="true">
+            <span class="kbd-hint"><span class="kbd">Space</span> Start / Pause</span>
+            <span class="kbd-hint"><span class="kbd">R</span> Reset</span>
+            <span class="kbd-hint"><span class="kbd">Enter</span> Add Task</span>
+        </div>
+    </main>
+
+    <!-- ===== JAVASCRIPT ===== -->
+    <script>
+        (function () {
+            'use strict';
+
+            /* ---------- DOM REFS ---------- */
+            const $ = (sel) => document.querySelector(sel);
+            const html = document.documentElement;
+
+            const btnStartPause = $('#btnStartPause');
+            const btnStartPauseText = $('#btnStartPauseText');
+            const iconPlay = $('#iconPlay');
+            const iconPause = $('#iconPause');
+            const btnReset = $('#btnReset');
+            const timerTime = $('#timerTime');
+            const timerLabel = $('#timerLabel');
+            const timerProgress = $('#timerProgress');
+
+            const taskInput = $('#taskInput');
+            const btnAddTask = $('#btnAddTask');
+            const taskBubble = $('#taskBubble');
+            const taskBubbleText = $('#taskBubbleText');
+            const btnCompleteTask = $('#btnCompleteTask');
+            const btnRemoveTask = $('#btnRemoveTask');
+
+            const btnTheme = $('#btnTheme');
+            const iconSun = $('#iconSun');
+            const iconMoon = $('#iconMoon');
+
+            const btnMic = $('#btnMic');
+            const voiceTranscript = $('#voiceTranscript');
+            const voiceTranscriptText = $('#voiceTranscriptText');
+
+            const toastContainer = $('#toastContainer');
+            const srAnnouncer = $('#sr-announcer');
+
+            /* ---------- CONSTANTS ---------- */
+            const TOTAL_SECONDS = 25 * 60;
+            const CIRCUMFERENCE = 2 * Math.PI * 100; // r=100
+
+            /* ---------- STATE ---------- */
+            let secondsLeft = TOTAL_SECONDS;
+            let timerInterval = null;
+            let isRunning = false;
+            let activeTask = '';
+            let taskCompleted = false;
+
+            /* ---------- HELPERS ---------- */
+            function pad(n) { return String(n).padStart(2, '0'); }
+
+            function formatTime(s) {
+                return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
+            }
+
+            function announce(msg) {
+                srAnnouncer.textContent = '';
+                requestAnimationFrame(() => { srAnnouncer.textContent = msg; });
+            }
+
+            function showToast(msg) {
+                const el = document.createElement('div');
+                el.className = 'toast';
+                el.textContent = msg;
+                toastContainer.appendChild(el);
+                announce(msg);
+                setTimeout(() => { el.remove(); }, 2600);
+            }
+
+            /* ---------- PROGRESS RING ---------- */
+            function updateRing() {
+                const fraction = secondsLeft / TOTAL_SECONDS;
+                const offset = CIRCUMFERENCE * fraction;
+                timerProgress.setAttribute('stroke-dashoffset', CIRCUMFERENCE - offset);
+            }
+
+            /* ---------- TIMER LOGIC ---------- */
+            function renderTimer() {
+                timerTime.textContent = formatTime(secondsLeft);
+                updateRing();
+            }
+
+            function startTimer() {
+                if (isRunning) return;
+                isRunning = true;
+                timerLabel.textContent = 'Focusing';
+                btnStartPauseText.textContent = 'Pause';
+                btnStartPause.setAttribute('aria-label', 'Pause timer');
+                iconPlay.style.display = 'none';
+                iconPause.style.display = 'block';
+                showToast('⏱ Timer Started');
+
+                timerInterval = setInterval(() => {
+                    if (secondsLeft <= 0) {
+                        clearInterval(timerInterval);
+                        timerInterval = null;
+                        isRunning = false;
+                        timerLabel.textContent = 'Done!';
+                        btnStartPauseText.textContent = 'Start';
+                        btnStartPause.setAttribute('aria-label', 'Start timer');
+                        iconPlay.style.display = 'block';
+                        iconPause.style.display = 'none';
+                        showToast('🎉 Focus session complete!');
+                        return;
+                    }
+                    secondsLeft--;
+                    renderTimer();
+                }, 1000);
+            }
+
+            function pauseTimer() {
+                if (!isRunning) return;
+                isRunning = false;
+                clearInterval(timerInterval);
+                timerInterval = null;
+                timerLabel.textContent = 'Paused';
+                btnStartPauseText.textContent = 'Start';
+                btnStartPause.setAttribute('aria-label', 'Start timer');
+                iconPlay.style.display = 'block';
+                iconPause.style.display = 'none';
+                showToast('⏸ Timer Paused');
+            }
+
+            function toggleTimer() {
+                isRunning ? pauseTimer() : startTimer();
+            }
+
+            function resetTimer() {
+                clearInterval(timerInterval);
+                timerInterval = null;
+                isRunning = false;
+                secondsLeft = TOTAL_SECONDS;
+                renderTimer();
+                timerLabel.textContent = 'Ready';
+                btnStartPauseText.textContent = 'Start';
+                btnStartPause.setAttribute('aria-label', 'Start timer');
+                iconPlay.style.display = 'block';
+                iconPause.style.display = 'none';
+                showToast('🔄 Timer Reset');
+            }
+
+            /* ---------- TASK LOGIC ---------- */
+            function setTask(text) {
+                const trimmed = text.trim();
+                if (!trimmed) return;
+                activeTask = trimmed;
+                taskCompleted = false;
+                taskBubbleText.textContent = activeTask;
+                taskBubbleText.classList.remove('completed');
+                taskBubble.classList.add('visible');
+                taskInput.value = '';
+                showToast('📝 Task added');
+            }
+
+            function completeTask() {
+                if (!activeTask || taskCompleted) return;
+                taskCompleted = true;
+                taskBubbleText.classList.add('completed');
+                showToast('✅ Task completed!');
+            }
+
+            function removeTask() {
+                activeTask = '';
+                taskCompleted = false;
+                taskBubble.classList.remove('visible');
+                taskBubbleText.textContent = '';
+                taskBubbleText.classList.remove('completed');
+            }
+
+            function submitTask() {
+                setTask(taskInput.value);
+            }
+
+            /* ---------- THEME ---------- */
+            function getStoredTheme() {
+                try { return localStorage.getItem('focus-theme'); } catch { return null; }
+            }
+            function setStoredTheme(t) {
+                try { localStorage.setItem('focus-theme', t); } catch { }
+            }
+
+            function applyTheme(theme) {
+                html.setAttribute('data-theme', theme);
+                if (theme === 'dark') {
+                    iconSun.style.display = 'none';
+                    iconMoon.style.display = 'block';
+                    btnTheme.setAttribute('aria-label', 'Switch to light mode');
+                } else {
+                    iconSun.style.display = 'block';
+                    iconMoon.style.display = 'none';
+                    btnTheme.setAttribute('aria-label', 'Switch to dark mode');
+                }
+            }
+
+            function toggleTheme() {
+                const next = html.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+                applyTheme(next);
+                setStoredTheme(next);
+                showToast(next === 'dark' ? '🌙 Dark mode enabled' : '☀️ Light mode enabled');
+            }
+
+            function setTheme(theme) {
+                applyTheme(theme);
+                setStoredTheme(theme);
+                showToast(theme === 'dark' ? '🌙 Dark mode enabled' : '☀️ Light mode enabled');
+            }
+
+            // Init theme
+            const stored = getStoredTheme();
+            if (stored) applyTheme(stored);
+
+            /* ---------- VOICE (Web Speech API) ---------- */
+            let recognition = null;
+            let voiceActive = false;
+
+            function initVoice() {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (!SpeechRecognition) {
+                    showToast('🚫 Voice not supported in this browser');
+                    btnMic.disabled = true;
+                    btnMic.setAttribute('aria-label', 'Voice control not supported');
+                    return false;
+                }
+                recognition = new SpeechRecognition();
+                recognition.lang = 'en-US';
+                recognition.interimResults = true;
+                recognition.continuous = true;
+                recognition.maxAlternatives = 1;
+
+                recognition.onstart = () => {
+                    voiceActive = true;
+                    btnMic.classList.add('mic-listening', 'active');
+                    voiceTranscript.classList.add('visible');
+                    voiceTranscriptText.textContent = 'Listening…';
+                };
+
+                recognition.onend = () => {
+                    if (voiceActive) {
+                        // Restart if user hasn't toggled off
+                        try { recognition.start(); } catch { }
+                    } else {
+                        btnMic.classList.remove('mic-listening', 'active');
+                        voiceTranscript.classList.remove('visible');
+                    }
+                };
+
+                recognition.onerror = (e) => {
+                    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+                        showToast('🎤 Microphone access denied');
+                        stopVoice();
+                    } else if (e.error === 'no-speech') {
+                        // Ignore — just keep listening
+                    } else {
+                        showToast('⚠️ Voice error: ' + e.error);
+                    }
+                };
+
+                recognition.onresult = (e) => {
+                    let finalTranscript = '';
+                    let interimTranscript = '';
+                    for (let i = e.resultIndex; i < e.results.length; i++) {
+                        const t = e.results[i][0].transcript;
+                        if (e.results[i].isFinal) {
+                            finalTranscript += t;
+                        } else {
+                            interimTranscript += t;
+                        }
+                    }
+                    voiceTranscriptText.textContent = finalTranscript || interimTranscript || 'Listening…';
+                    if (finalTranscript) handleVoiceCommand(finalTranscript.trim().toLowerCase());
+                };
+
+                return true;
+            }
+
+            function startVoice() {
+                if (!recognition && !initVoice()) return;
+                voiceActive = true;
+                try { recognition.start(); } catch { }
+                showToast('🎤 Voice control on');
+            }
+
+            function stopVoice() {
+                voiceActive = false;
+                if (recognition) {
+                    try { recognition.stop(); } catch { }
+                }
+                btnMic.classList.remove('mic-listening', 'active');
+                voiceTranscript.classList.remove('visible');
+                showToast('🔇 Voice control off');
+            }
+
+            function toggleVoice() {
+                voiceActive ? stopVoice() : startVoice();
+            }
+
+            function handleVoiceCommand(text) {
+                // Normalize
+                const cmd = text.replace(/[.,!?]/g, '').trim();
+
+                if (cmd.includes('start focus') || cmd.includes('start timer')) {
+                    startTimer();
+                } else if (cmd.includes('pause timer') || cmd.includes('pause focus')) {
+                    pauseTimer();
+                } else if (cmd.includes('reset timer') || cmd.includes('reset focus')) {
+                    resetTimer();
+                } else if (cmd.startsWith('add task')) {
+                    const taskText = cmd.replace(/^add task\s*/, '').trim();
+                    if (taskText) {
+                        setTask(taskText);
+                    } else {
+                        showToast('🗣 Say "Add task" followed by your task');
+                    }
+                } else if (cmd.includes('complete task') || cmd.includes('finish task')) {
+                    completeTask();
+                } else if (cmd.includes('remove task') || cmd.includes('clear task') || cmd.includes('delete task')) {
+                    removeTask();
+                    showToast('🗑 Task removed');
+                } else if (cmd.includes('enable dark mode') || cmd.includes('dark mode')) {
+                    setTheme('dark');
+                } else if (cmd.includes('enable light mode') || cmd.includes('light mode')) {
+                    setTheme('light');
+                } else {
+                    showToast('❓ Command not recognized');
+                }
+            }
+
+            /* ---------- EVENT LISTENERS ---------- */
+
+            // Mouse / Touch
+            btnStartPause.addEventListener('click', toggleTimer);
+            btnReset.addEventListener('click', resetTimer);
+            btnAddTask.addEventListener('click', submitTask);
+            btnCompleteTask.addEventListener('click', completeTask);
+            btnRemoveTask.addEventListener('click', () => { removeTask(); showToast('🗑 Task removed'); });
+            btnTheme.addEventListener('click', toggleTheme);
+            btnMic.addEventListener('click', toggleVoice);
+            taskInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') { e.preventDefault(); submitTask(); }
+            });
+
+            // Global Keyboard
+            document.addEventListener('keydown', (e) => {
+                // Ignore when typing in input
+                if (document.activeElement === taskInput) return;
+
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    toggleTimer();
+                } else if (e.key.toLowerCase() === 'r') {
+                    e.preventDefault();
+                    resetTimer();
+                }
+            });
+
+            /* ---------- INIT ---------- */
+            renderTimer();
+
+        })();
+    </script>
+</body>
+
+</html>
